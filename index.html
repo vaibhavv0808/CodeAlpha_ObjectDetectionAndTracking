@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Object Detection &amp; Tracking | CodeAlpha AI</title>
+  <meta
+    name="description"
+    content="Real-time browser object detection and SORT-style multi-object tracking powered by TensorFlow.js COCO-SSD. Built by Vaibhav Verma for CodeAlpha AI Internship."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <rect x="7" y="7" width="10" height="10" rx="2" />
+          </svg>
+        </div>
+        <div>
+          <h1>Object Detection &amp; Tracking</h1>
+          <p class="subtitle">TensorFlow.js COCO-SSD + Real-Time IoU SORT Tracker</p>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <span id="modelStatusBadge" class="status-pill status-loading">
+          <span class="dot"></span>
+          <span id="modelStatusText">Loading AI Model...</span>
+        </span>
+        <span id="fpsBadge" class="metric-pill" title="Live inference frames per second">
+          FPS: <strong id="fpsValue">0.0</strong>
+        </span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-section" aria-label="Video and Detection Viewport">
+        <div class="toolbar">
+          <div class="mode-tabs" role="tablist" aria-label="Input Source Mode">
+            <button
+              id="cameraModeBtn"
+              class="tab-btn active"
+              role="tab"
+              aria-selected="true"
+              type="button"
+            >
+              Live Camera
+            </button>
+            <button
+              id="videoModeBtn"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              type="button"
+            >
+              Upload Video
+            </button>
+          </div>
+
+          <div class="action-controls">
+            <!-- Camera Mode Controls -->
+            <div id="cameraControls" class="control-group">
+              <button id="toggleCameraBtn" class="btn btn-primary" type="button" disabled>
+                Start Camera
+              </button>
+              <button id="switchCameraBtn" class="btn btn-secondary" type="button" disabled>
+                Switch Camera
+              </button>
+            </div>
+
+            <!-- Upload Video Controls -->
+            <div id="videoControls" class="control-group hidden">
+              <label class="btn btn-secondary file-label" for="videoFileInput">
+                Choose Video
+              </label>
+              <input
+                id="videoFileInput"
+                type="file"
+                accept="video/mp4,video/webm,video/ogg,video/*"
+                hidden
+              />
+              <button id="playPauseVideoBtn" class="btn btn-primary" type="button" disabled>
+                Play
+              </button>
+            </div>
+
+            <button id="snapshotBtn" class="btn btn-accent" type="button" disabled>
+              Snapshot
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-bar">
+          <div class="slider-control">
+            <label for="confSlider">
+              Confidence Threshold:
+              <strong id="confValue" class="mono">40%</strong>
+            </label>
+            <input
+              id="confSlider"
+              type="range"
+              min="15"
+              max="90"
+              step="5"
+              value="40"
+            />
+          </div>
+
+          <div class="quick-stats">
+            <span class="mini-stat">
+              Mode: <strong id="activeModeLabel">Live Camera</strong>
+            </span>
+            <span class="mini-stat">
+              Camera: <strong id="cameraFacingLabel">Rear / Default</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="viewport-wrapper">
+          <div id="stageFrame" class="stage-frame">
+            <video id="videoElement" playsinline muted></video>
+            <canvas id="overlayCanvas"></canvas>
+
+            <div id="emptyState" class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <polygon points="23 7 16 12 23 17 23 7" />
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                </svg>
+              </div>
+              <h2 id="emptyTitle">Ready for Real-Time Tracking</h2>
+              <p id="emptyDesc">
+                Wait for COCO-SSD to finish loading, then click <strong>Start Camera</strong> or switch to <strong>Upload Video</strong> to track objects with persistent IDs.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p id="statusMessage" class="feedback-line" role="status" aria-live="polite"></p>
+      </section>
+
+      <aside class="telemetry-panel" aria-label="Tracked Objects Panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Active Objects</span>
+            <strong id="activeCount" class="stat-number">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Unique IDs Seen</span>
+            <strong id="uniqueCount" class="stat-number accent">0</strong>
+          </div>
+        </div>
+
+        <div class="panel-header">
+          <h2>Tracked Objects</h2>
+          <button id="resetTrackerBtn" class="btn-link" type="button">Reset IDs</button>
+        </div>
+
+        <div id="trackedList" class="tracked-list">
+          <p class="list-placeholder">No active tracks yet. Start a camera or video to begin.</p>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p>Built by Vaibhav Verma | CodeAlpha AI Internship</p>
+    </footer>
+  </div>
+
+  <!-- TensorFlow.js & COCO-SSD via reliable jsDelivr CDN (zero API keys required) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
