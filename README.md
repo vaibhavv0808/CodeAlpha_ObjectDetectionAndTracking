@@ -10,7 +10,7 @@ This repository provides two complete, zero-API-key implementations:
 
 ## Live Demo
 
-> **Live Web App (GitHub Pages):** _Deployment pending — link will be added right after GitHub Pages activation._
+- **Live Web App (GitHub Pages):** [https://vaibhavv0808.github.io/CodeAlpha_ObjectDetectionAndTracking/](https://vaibhavv0808.github.io/CodeAlpha_ObjectDetectionAndTracking/)
 
 ---
 
